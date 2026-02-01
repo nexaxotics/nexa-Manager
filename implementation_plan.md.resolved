@@ -1,0 +1,72 @@
+# Implementation Plan - NEXAXOTICS CRM
+
+**Goal**: Build a lightweight, purpose-built internal CRM ("Agency Command Center") to track leads, manage client requests, and visualize the sales pipeline.
+
+## User Review Required
+> [!IMPORTANT]
+> **Supabase Credentials**: This plan assumes we have access to a Supabase project. We will need `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (and `SUPABASE_SERVICE_ROLE_KEY` for admin tasks if needed) in `.env.local`.
+> **Authentication**: We will use Supabase Auth. Initially, we will implement a simple email/password login page for the admin under `/admin/login` and protect all `/admin/*` routes.
+
+## Proposed Changes
+
+### Database Schema (Supabase)
+
+We will create the following tables in Supabase:
+
+1.  **leads**
+    *   [id](file:///d:/CODING/STARTUP/src/contexts/LanguageContext.tsx#16-48) (UUID, PK)
+    *   `name`, `phone`, `city` (Text)
+    *   `business_name`, `budget`, `source` (Text)
+    *   `status` (Text: new, contacted, qualified, booked, closed, lost)
+    *   `assigned_to` (Text, optional)
+    *   `created_at` (Timestamp)
+
+2.  **clients**
+    *   [id](file:///d:/CODING/STARTUP/src/contexts/LanguageContext.tsx#16-48) (UUID, PK)
+    *   `name`, `industry`, `whatsapp` (Text)
+    *   `plan` (Text)
+    *   `created_at` (Timestamp)
+
+3.  **requests**
+    *   [id](file:///d:/CODING/STARTUP/src/contexts/LanguageContext.tsx#16-48) (UUID, PK)
+    *   `client_id` (UUID, FK -> clients.id)
+    *   `title`, `description` (Text)
+    *   `status` (Text: pending, in_progress, completed)
+    *   `priority` (Text)
+    *   `created_at` (Timestamp)
+
+### Backend (Next.js API Routes)
+
+We will implement standard CRUD endpoints:
+*   `POST /api/leads`: Create new lead (public/protected by API key if needed).
+*   `GET /api/leads`: Get all leads (admin only).
+*   `PATCH /api/leads/[id]`: Update status (admin only).
+*   `GET /api/status`: CRM overall stats (admin only).
+*   Similar endpoints for `requests` and `clients`.
+
+### Frontend (App Router)
+
+New Route Group: `src/app/admin/`
+
+1.  **Layout**: `src/app/admin/layout.tsx`
+    *   Sidebar navigation (Dashboard, Leads, Clients, Requests).
+    *   Auth check (redirect to login if not authenticated).
+
+2.  **Dashboard**: `src/app/admin/page.tsx`
+    *   KPI cards: Total Leads, Closed, Conversion Rate.
+    *   Recent Activity feed.
+
+3.  **Leads Manager**: `src/app/admin/leads/page.tsx`
+    *   Data Table with filters.
+    *   Kanban view (Phase 2, start with Table for speed).
+    *   Status dropdowns for quick updates.
+
+4.  **Requests**: `src/app/admin/requests/page.tsx`
+    *   List/Board view of client tasks.
+
+## Verification Plan
+
+### Manual Verification
+1.  **Lead Capture**: Submit a dummy lead via the website contact form and verify it appears in the Admin Dashboard.
+2.  **Auth**: Try accessing `/admin` without login (should redirect). Login and verify access.
+3.  **Data Flow**: Create a lead, update its status to "Closed", and check if the "Total Closed" KPI updates.
